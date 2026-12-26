@@ -1,0 +1,33 @@
+# User Interface
+streamlit
+
+# LLM Integration
+ollama
+
+# Embeddings
+sentence-transformers
+torch
+transformers
+
+# Vector Database
+chromadb
+
+# Relational Database
+sqlalchemy
+psycopg[binary]
+
+# Document Processing
+pymupdf
+
+# Environment Configuration
+python-dotenv
+
+# Data Validation
+pydantic
+
+# Testing
+pytest
+
+# Utilities
+numpy
+pandas
