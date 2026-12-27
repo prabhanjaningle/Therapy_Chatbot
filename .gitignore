@@ -53,3 +53,8 @@ htmlcov/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Private user records and local commands
+users.txt
+user_creation.txt
+general_commands.txt

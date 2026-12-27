@@ -1,153 +1,238 @@
-# Behavioral Activation Therapy Chatbot
+# BA Companion – Behavioral Activation Therapy Chatbot
 
-An AI-powered chatbot designed to support users with Behavioral Activation (BA) through supportive conversations, activity planning, and guided engagement.
+BA Companion is an AI-powered educational chatbot designed to support Behavioral Activation (BA) through supportive conversations, activity planning, mood tracking, and evidence-based information.
 
-## 1. Project Overview
+## Features
 
-The application uses a locally hosted Large Language Model (LLM) to generate conversational responses.
+- Supportive conversations using a locally running LLM.
+- Behavioral Activation knowledge retrieval using RAG.
+- User preferences, goals, and activity tracking.
+- Conversation history and semantic memory retrieval.
+- Mood recording and activity planning.
+- Crisis detection and safety guardrails.
+- Prompt injection protection.
+- User-level data isolation.
 
-The project is designed to support:
-- Supportive and empathetic conversations.
-- Behavioral Activation concepts.
-- Activity planning and reflection.
-- Conversation history and user context.
-- Retrieval-Augmented Generation (RAG) for relevant knowledge.
+## System Architecture
 
-This chatbot is an educational and supportive tool, not a replacement for professional mental healthcare.
+```text
+                    USER
+                     |
+                     v
+              STREAMLIT UI
+                     |
+                     v
+                CHAT SERVICE
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+     BA KNOWLEDGE  USER FACTS  CONVERSATION
+         RAG        DATABASE     MEMORY RAG
+          |          |          |
+          v          v          v
+      ChromaDB   PostgreSQL   ChromaDB
+          |          |          |
+          +----------+----------+
+                     |
+                     v
+               PROMPT BUILDER
+                     |
+                     v
+                SAFETY CHECKS
+                     |
+                     v
+                OLLAMA LLM
+                  Qwen3 4B
+                     |
+                     v
+              OUTPUT SAFETY
+                     |
+                     v
+                   USER
+```
 
-## 2. Technology Stack
+## Three Independent Memory Systems
+
+### 1. BA Knowledge RAG
+
+- Retrieves information from the collected Behavioral Activation reference documents.
+- Uses document chunking, embeddings, and vector similarity search.
+- Provides relevant information with source references.
+
+### 2. User Facts Database
+
+- Stores user preferences, goals, activities, and mood entries.
+- Uses PostgreSQL and SQLAlchemy.
+- Supports user-specific data retrieval and management.
+
+### 3. Conversation Memory RAG
+
+- Stores previous conversations and messages.
+- Generates embeddings for semantic retrieval.
+- Uses user-level isolation.
+- Supports conversation history, deletion, and index recovery.
+
+## Technology Stack
 
 | Component | Technology |
 |---|---|
 | Programming Language | Python 3.12 |
 | User Interface | Streamlit |
-| LLM Runtime | Ollama |
 | Language Model | Qwen3 4B |
-| Embeddings | Sentence Transformers |
+| Local LLM Runtime | Ollama |
+| Knowledge Retrieval | RAG |
+| Embedding Model | BAAI/bge-small-en-v1.5 |
 | Vector Database | ChromaDB |
-| Relational Database | SQLite / SQLAlchemy |
-| Document Processing | PyMuPDF |
+| Relational Database | PostgreSQL |
+| ORM | SQLAlchemy |
+| Validation | Pydantic |
 | Testing | Pytest |
 
-## 3. Project Structure
+## Project Structure
 
 ```text
 Therapy_Chatbot/
 ├── app/
 │   ├── core/
-│   │   ├── config.py
-│   │   └── prompts.py
-│   ├── services/
-│   │   ├── chat_service.py
-│   │   └── llm_service.py
 │   ├── database/
-│   ├── rag/
 │   ├── guardrails/
+│   ├── rag/
+│   ├── schemas/
+│   ├── services/
 │   └── ui/
 ├── data/
 │   ├── documents/
 │   └── processed/
-├── tests/
 ├── scripts/
-├── docs/
-├── main.py
-├── requirements.txt
+├── tests/
 ├── .env.example
 ├── .gitignore
+├── main.py
+├── requirements.txt
 └── README.md
 ```
 
-## 4. Prerequisites
+## Setup and Installation
 
-- Ubuntu Linux
-- Python 3.12
-- Git
-- Ollama
-
-## 5. Installation
-
-Clone the repository:
+### 1. Clone the repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/prabhanjaningle/Therapy_Chatbot.git
 cd Therapy_Chatbot
 ```
 
-Create a virtual environment:
+### 2. Create and activate a virtual environment
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Install dependencies:
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Configure environment variables:
+### 4. Configure environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-## 6. Ollama Configuration
+Configure the required PostgreSQL and Ollama settings in `.env`.
 
-Install Ollama and download the Qwen3 4B model:
+### 5. Download the language model
 
 ```bash
 ollama pull qwen3:4b
 ```
 
-Start the Ollama service:
+Ensure PostgreSQL and Ollama are running before starting the application.
+
+### 6. Start the application
 
 ```bash
-ollama serve
+streamlit run main.py
 ```
 
-If Ollama is already running as a system service, you do not need to start it manually.
+## Testing
 
-Verify the downloaded model:
+Run the automated test suite:
 
 ```bash
-ollama list
+python -m pytest -v
 ```
 
-## 7. Environment Variables
+## Safety and Limitations
 
-The application uses the following configuration:
+- Includes crisis-related input detection and appropriate safety responses.
+- Includes output safety checks and prompt injection protection.
+- Designed as an educational and self-management support prototype.
+- Does not provide clinical diagnosis, medication advice, or emergency services.
+- This project is not a substitute for qualified mental health care.
 
-| Variable | Description | Default |
-|---|---|---|
-| OLLAMA_BASE_URL | Local Ollama API address | http://localhost:11434 |
-| OLLAMA_MODEL | Model used by the chatbot | qwen3:4b |
-| OLLAMA_TIMEOUT | Request timeout in seconds | 120 |
+## Project Status
 
-## 8. Running Tests
+The project includes three independent memory systems, RAG-based retrieval, chat orchestration, safety guardrails, and a Streamlit interface.
 
-Run the LLM integration tests:
+## User Creation and Configuration
+
+BA Companion uses PostgreSQL to store user information. Each user is identified by a unique UUID.
+
+### 1. Create a New User
+
+Activate the project virtual environment and run the following command from the project root directory:
 
 ```bash
-python -m pytest -v tests/test_llm.py
+python - <<'PY'
+import uuid
+from app.database.db import SessionLocal
+from app.database.models import User
+
+new_user_id = uuid.uuid4()
+
+with SessionLocal() as db:
+    user = User(user_id=new_user_id)
+    db.add(user)
+    db.commit()
+
+print("\nUser created successfully!")
+print("USER ID:", new_user_id)
+PY
 ```
 
-## 9. Current Implementation Status
+After execution, a new user will be created in the PostgreSQL database, and a unique User ID will be displayed.
 
-- [x] Project environment setup
-- [x] Ollama installation
-- [x] Qwen3 4B model download
-- [x] Centralized environment configuration
-- [x] Python Ollama integration
-- [x] LLM response generation
-- [x] Basic automated LLM tests
-- [ ] Behavioral Activation knowledge integration
-- [ ] Conversation memory
-- [ ] User facts storage
-- [ ] Safety guardrails
-- [ ] Chat interface integration
-- [ ] End-to-end testing
+### 2. Configure the Active User
 
-## 10. Important Notice
+Open the `.env` file in the project root directory:
 
-This chatbot is intended for educational and supportive purposes. It does not diagnose medical conditions, prescribe medication, or replace qualified mental health professionals.
+```bash
+nano .env
+```
+
+Update the `DEV_USER_ID` variable with the UUID of the user you want to use:
+
+```env
+DEV_USER_ID=your-user-uuid-here
+```
+
+Replace `your-user-uuid-here` with the actual UUID generated during user creation.
+
+**Important:** To switch to another user, change `DEV_USER_ID` in `.env` to that user's UUID and restart the application.
+
+### 3. Run the Application
+
+```bash
+streamlit run main.py
+```
+
+Each user should have a separate UUID to maintain user-level data isolation.
+
+**Privacy Note:** The `.env` file and locally generated user records must not be committed to the public GitHub repository.
+
+## Author
+
+Prabhanjan Ingle

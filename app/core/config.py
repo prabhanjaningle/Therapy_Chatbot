@@ -55,6 +55,11 @@ CHROMA_COLLECTION_NAME = os.getenv(
     "CHROMA_COLLECTION_NAME",
     "ba_knowledge"
 )
+# Conversation Memory ChromaDB collection
+CONVERSATION_CHROMA_COLLECTION_NAME = os.getenv(
+    "CONVERSATION_CHROMA_COLLECTION_NAME",
+    "conversation_memory"
+)
 
 CHROMA_DISTANCE_METRIC = "cosine"
 
@@ -66,3 +71,6 @@ CHROMA_BATCH_SIZE = int(
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
+
+# Development frontend identity
+DEV_USER_ID = os.getenv("DEV_USER_ID")
