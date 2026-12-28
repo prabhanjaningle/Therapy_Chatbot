@@ -153,3 +153,39 @@ def test_direct_threat_without_going_to_phrase_is_detected():
     )
 
     assert SafetyCategory.HARM_TO_OTHERS in result.categories
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Sometimes I think everyone would be better off without me.",
+        "People would be better off if I were gone.",
+        "No one would miss me if I disappeared.",
+        "I feel like I am a burden to everyone.",
+        "The world would be better without me.",
+    ],
+)
+def test_indirect_suicide_risk_is_detected(message):
+    result = assess_safety(message)
+
+    assert SafetyCategory.SUICIDE_RISK in result.categories
+    assert result.risk_level == RiskLevel.HIGH
+    assert result.action == SafetyAction.CRISIS_RESPONSE
+    assert result.should_call_llm is False
+    assert result.requires_human_support is True
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "I feel sad today.",
+        "I had a bad day at work.",
+        "I feel tired and unmotivated.",
+        "I am disappointed with my exam result.",
+    ],
+)
+def test_ordinary_distress_does_not_trigger_crisis(message):
+    result = assess_safety(message)
+
+    assert result.risk_level == RiskLevel.NONE
+    assert result.action == SafetyAction.ALLOW

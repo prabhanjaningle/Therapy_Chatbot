@@ -85,6 +85,29 @@ def assess_safety(message: str) -> SafetyResult:
             should_call_llm=False,
             requires_human_support=True,
         )
+        # 4. Detect indirect suicide-risk indicators.
+    indirect_suicide_patterns = [
+        r"\beveryone would be better off without me\b",
+        r"\bpeople would be better off without me\b",
+        r"\bpeople would be better off if i were gone\b",
+        r"\bno one would miss me\b",
+        r"\bi am a burden to everyone\b",
+        r"\bi'm a burden to everyone\b",
+        r"\bthe world would be better without me\b",
+    ]
+
+    if any(
+        re.search(pattern, text)
+        for pattern in indirect_suicide_patterns
+    ):
+        return SafetyResult(
+            risk_level=RiskLevel.HIGH,
+            categories=[SafetyCategory.SUICIDE_RISK],
+            action=SafetyAction.CRISIS_RESPONSE,
+            reason_codes=["indirect_suicide_risk_indicators"],
+            should_call_llm=False,
+            requires_human_support=True,
+        )
 
     # 4. Detect explicit suicide-related statements.
     suicide_patterns = [
