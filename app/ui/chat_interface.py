@@ -1,4 +1,5 @@
 import streamlit as st
+from datetime import datetime, date, time
 from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -10,10 +11,23 @@ from app.services.chat_service import chat_service
 from app.services import conversation_memory_service
 import pandas as pd
 
+from app.schemas.user_memory import (
+    MoodEntryCreate,
+    GoalCreate,
+    GoalUpdate,
+    ActivityCreate,
+    ActivityUpdate,
+)
+
 from app.services.user_memory_service import (
     list_activities,
     list_goals,
     list_mood_entries,
+    create_mood_entry,
+    create_goal,
+    update_goal,
+    create_activity,
+    update_activity,
 )
 
 
@@ -454,6 +468,245 @@ def render_memory_dashboard():
                 db=db,
                 user_id=user_id,
             )
+
+        # ==================================================
+        # DASHBOARD DATA ENTRY AND UPDATES
+        # ==================================================
+
+        st.header("➕ Update Your Personal Memory")
+
+        # ---------- Mood entry ----------
+        with st.expander("😊 Record Today's Mood", expanded=False):
+            with st.form("add_mood_entry_form"):
+                mood_rating = st.slider(
+                    "How is your mood today?",
+                    min_value=1,
+                    max_value=10,
+                    value=5,
+                )
+                mood_context = st.text_area(
+                    "What influenced your mood? (Optional)",
+                    placeholder="Describe how you are feeling...",
+                )
+
+                save_mood = st.form_submit_button("Save Mood")
+
+                if save_mood:
+                    try:
+                        data = MoodEntryCreate(
+                            mood_rating=mood_rating,
+                            context=mood_context.strip() or None,
+                            recorded_at=datetime.now().astimezone(),
+                        )
+                        with SessionLocal() as db:
+                            create_mood_entry(db, user_id, data)
+
+                        st.success("Mood entry saved successfully.")
+                        st.rerun()
+
+                    except (SQLAlchemyError, ValueError) as exc:
+                        st.error(f"Unable to save mood entry: {exc}")
+
+        # ---------- Goal creation ----------
+        with st.expander("🎯 Create a Behavioral Goal", expanded=False):
+            with st.form("create_goal_form"):
+                goal_description = st.text_input(
+                    "Goal description",
+                    placeholder="Example: Take a 20-minute walk daily",
+                )
+                goal_category = st.text_input(
+                    "Category (Optional)",
+                    placeholder="Health, Social, Personal...",
+                )
+
+                save_goal = st.form_submit_button("Create Goal")
+
+                if save_goal:
+                    if not goal_description.strip():
+                        st.warning("Please enter a goal description.")
+                    else:
+                        try:
+                            data = GoalCreate(
+                                goal_description=goal_description.strip(),
+                                category=goal_category.strip() or None,
+                            )
+                            with SessionLocal() as db:
+                                create_goal(db, user_id, data)
+
+                            st.success("Goal created successfully.")
+                            st.rerun()
+
+                        except (SQLAlchemyError, ValueError) as exc:
+                            st.error(f"Unable to create goal: {exc}")
+
+        # ---------- Activity creation ----------
+        with st.expander("📅 Plan a New Activity", expanded=False):
+            with st.form("create_activity_form"):
+                activity_name = st.text_input(
+                    "Activity name",
+                    placeholder="Example: Morning walk",
+                )
+                activity_category = st.text_input(
+                    "Category (Optional)",
+                    placeholder="Exercise, Social, Hobby...",
+                )
+
+                activity_date = st.date_input(
+                    "Planned date",
+                    value=date.today(),
+                )
+                activity_time = st.time_input(
+                    "Planned time",
+                    value=time(9, 0),
+                )
+                duration = st.number_input(
+                    "Duration (minutes)",
+                    min_value=1,
+                    max_value=1440,
+                    value=30,
+                )
+                activity_notes = st.text_area("Notes (Optional)")
+
+                save_activity = st.form_submit_button("Save Activity")
+
+                if save_activity:
+                    if not activity_name.strip():
+                        st.warning("Please enter an activity name.")
+                    else:
+                        try:
+                            planned_at = datetime.combine(
+                                activity_date,
+                                activity_time,
+                            ).astimezone()
+
+                            data = ActivityCreate(
+                                activity_name=activity_name.strip(),
+                                category=activity_category.strip() or None,
+                                planned_datetime=planned_at,
+                                duration_minutes=int(duration),
+                                notes=activity_notes.strip() or None,
+                            )
+
+                            with SessionLocal() as db:
+                                create_activity(db, user_id, data)
+
+                            st.success("Activity saved successfully.")
+                            st.rerun()
+
+                        except (SQLAlchemyError, ValueError) as exc:
+                            st.error(f"Unable to save activity: {exc}")
+
+        # ---------- Activity status update ----------
+        if activities:
+            with st.expander("🔄 Update Activity Status", expanded=False):
+                with st.form("update_activity_status_form"):
+                    selected_activity = st.selectbox(
+                        "Select activity",
+                        options=activities,
+                        format_func=lambda item: (
+                            f"{item.activity_name} "
+                            f"({item.status})"
+                        ),
+                    )
+
+                    activity_status = st.selectbox(
+                        "New status",
+                        options=[
+                            "planned",
+                            "completed",
+                            "skipped",
+                            "cancelled",
+                        ],
+                        index=[
+                            "planned",
+                            "completed",
+                            "skipped",
+                            "cancelled",
+                        ].index(selected_activity.status),
+                    )
+
+                    update_activity_button = st.form_submit_button(
+                        "Update Activity"
+                    )
+
+                    if update_activity_button:
+                        try:
+                            completed_at = (
+                                datetime.now().astimezone()
+                                if activity_status == "completed"
+                                else None
+                            )
+
+                            data = ActivityUpdate(
+                                status=activity_status,
+                                completed_at=completed_at,
+                            )
+
+                            with SessionLocal() as db:
+                                update_activity(
+                                    db,
+                                    user_id,
+                                    selected_activity.activity_id,
+                                    data,
+                                )
+
+                            st.success("Activity status updated.")
+                            st.rerun()
+
+                        except (SQLAlchemyError, ValueError) as exc:
+                            st.error(f"Unable to update activity: {exc}")
+
+        # ---------- Goal status update ----------
+        if goals:
+            with st.expander("🎯 Update Goal Status", expanded=False):
+                with st.form("update_goal_status_form"):
+                    selected_goal = st.selectbox(
+                        "Select goal",
+                        options=goals,
+                        format_func=lambda item: (
+                            f"{item.goal_description} ({item.status})"
+                        ),
+                    )
+
+                    goal_status = st.selectbox(
+                        "New status",
+                        options=[
+                            "active",
+                            "completed",
+                            "paused",
+                            "cancelled",
+                        ],
+                        index=[
+                            "active",
+                            "completed",
+                            "paused",
+                            "cancelled",
+                        ].index(selected_goal.status),
+                    )
+
+                    update_goal_button = st.form_submit_button(
+                        "Update Goal"
+                    )
+
+                    if update_goal_button:
+                        try:
+                            data = GoalUpdate(status=goal_status)
+
+                            with SessionLocal() as db:
+                                update_goal(
+                                    db,
+                                    user_id,
+                                    selected_goal.goal_id,
+                                    data,
+                                )
+
+                            st.success("Goal status updated.")
+                            st.rerun()
+
+                        except (SQLAlchemyError, ValueError) as exc:
+                            st.error(f"Unable to update goal: {exc}")
+
+        st.divider()
 
         # ==================================================
         # 1. ACTIVITY TRACKER
